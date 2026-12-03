@@ -1,0 +1,122 @@
+[package]
+name = "vveslin-integration-suite"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dev-dependencies]
+vveslin-os-sys = { path = "../crates/vveslin-os-sys" }
+vveslin-exchange = { path = "../crates/vveslin-exchange" }
+vveslin-cache = { path = "../crates/vveslin-cache" }
+vveslin-memory = { path = "../crates/vveslin-memory" }
+vveslin-snapshot = { path = "../crates/vveslin-snapshot" }
+vveslin-noodle = { path = "../crates/vveslin-noodle" }
+vveslin-heartbeat = { path = "../crates/vveslin-heartbeat" }
+vveslin-recorder = { path = "../crates/vveslin-recorder" }
+vveslin-tensor = { path = "../crates/vveslin-tensor" }
+vveslin-compiler = { path = "../crates/vveslin-compiler" }
+vveslin-autograd = { path = "../crates/vveslin-autograd" }
+vveslin-neural = { path = "../crates/vveslin-neural" }
+vveslin-symbolic = { path = "../crates/vveslin-symbolic" }
+vveslin-affect = { path = "../crates/vveslin-affect" }
+vveslin-c3 = { path = "../crates/vveslin-c3" }
+vveslin-causal = { path = "../crates/vveslin-causal" }
+vveslin-adversary = { path = "../crates/vveslin-adversary" }
+vveslin-bridge = { path = "../crates/vveslin-bridge" }
+vveslin-actuator = { path = "../crates/vveslin-actuator" }
+vveslin-experts = { path = "../crates/vveslin-experts" }
+vveslin-gpu = { path = "../crates/vveslin-gpu" }
+vveslin-core = { path = "../crates/vveslin-core" }
+vveslin-ffi = { path = "../crates/vveslin-ffi" }
+vveslin-federation = { path = "../crates/vveslin-federation" }
+vveslin-world = { path = "../crates/vveslin-world" }
+vveslin-analogy = { path = "../crates/vveslin-analogy" }
+vveslin-forge = { path = "../crates/vveslin-forge" }
+
+[[test]]
+name = "t01_tensor_autograd"
+path = "t01_tensor_autograd/mod.rs"
+
+[[test]]
+name = "t02_cache_paged_no_flusher"
+path = "t02_cache_paged_no_flusher/mod.rs"
+
+[[test]]
+name = "t03_noodle_waitfree"
+path = "t03_noodle_waitfree/mod.rs"
+
+[[test]]
+name = "t04_dual_hemisphere_speculative"
+path = "t04_dual_hemisphere_speculative/mod.rs"
+
+[[test]]
+name = "t05_affect_calibration"
+path = "t05_affect_calibration/mod.rs"
+
+[[test]]
+name = "t06_ttt_mmap_sleep"
+path = "t06_ttt_mmap_sleep/mod.rs"
+
+[[test]]
+name = "t07_router_neurogenesis"
+path = "t07_router_neurogenesis/mod.rs"
+
+[[test]]
+name = "t08_bridge_chaos"
+path = "t08_bridge_chaos/mod.rs"
+
+[[test]]
+name = "t09_heartbeat_replay"
+path = "t09_heartbeat_replay/mod.rs"
+
+[[test]]
+name = "t10_zerodep_ffi_cross_os"
+path = "t10_zerodep_ffi_cross_os/mod.rs"
+
+[[test]]
+name = "t11_frontier_killswitches"
+path = "t11_frontier_killswitches/mod.rs"
+
+[[test]]
+name = "t12_dynamic_gpu_and_fusion"
+path = "t12_dynamic_gpu_and_fusion/mod.rs"
+
+[[test]]
+name = "t13_c3_htn_and_causal"
+path = "t13_c3_htn_and_causal/mod.rs"
+
+[[test]]
+name = "t14_snapshot_and_lora"
+path = "t14_snapshot_and_lora/mod.rs"
+
+[[test]]
+name = "t15_sandboxed_actuator"
+path = "t15_sandboxed_actuator/mod.rs"
+
+[[test]]
+name = "t16_scale_and_soak"
+path = "t16_scale_and_soak/mod.rs"
+
+[[test]]
+name = "t17_exchange_pool_epoch"
+path = "t17_exchange_pool_epoch/mod.rs"
+
+[[test]]
+name = "t18_swarm_p2p_crdt_byzantine"
+path = "t18_swarm_p2p_crdt_byzantine/mod.rs"
+
+[[test]]
+name = "t19_kernel_forge_vm_security"
+path = "t19_kernel_forge_vm_security/mod.rs"
+
+[[test]]
+name = "t20_world_model_jepa"
+path = "t20_world_model_jepa/mod.rs"
+
+[[test]]
+name = "t21_red_team_adversary"
+path = "t21_red_team_adversary/mod.rs"
+
+[[test]]
+name = "t22_cross_domain_analogy"
+path = "t22_cross_domain_analogy/mod.rs"

@@ -1,0 +1,9 @@
+[package]
+name = "vveslin-analogy"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+vveslin-causal = { path = "../vveslin-causal" }
+vveslin-cache = { path = "../vveslin-cache" }
