@@ -1,0 +1,23 @@
+#ไม่พุชนะเว้ยเฮ้ย
+.md/
+.agentctl/
+
+# Rust build artifacts
+/target/
+**/*.rs.bk
+*.pdb
+
+# Python / C-ABI artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+*.dll
+*.so
+*.dylib
+*.exe
+*.lib
+*.exp
+*.vveslin
+*.wal
+.env

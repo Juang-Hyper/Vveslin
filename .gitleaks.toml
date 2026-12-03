@@ -1,0 +1,10 @@
+title = "Vveslin Secret Scan"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Workspace-local allowlist"
+paths = [
+    '''^\.md/''',
+]

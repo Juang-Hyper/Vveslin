@@ -1,0 +1,37 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/vveslin-os-sys",
+    "crates/vveslin-tensor",
+    "crates/vveslin-compiler",
+    "crates/vveslin-gpu",
+    "crates/vveslin-autograd",
+    "crates/vveslin-experts",
+    "crates/vveslin-exchange",
+    "crates/vveslin-cache",
+    "crates/vveslin-memory",
+    "crates/vveslin-snapshot",
+    "crates/vveslin-noodle",
+    "crates/vveslin-affect",
+    "crates/vveslin-c3",
+    "crates/vveslin-neural",
+    "crates/vveslin-symbolic",
+    "crates/vveslin-causal",
+    "crates/vveslin-adversary",
+    "crates/vveslin-world",
+    "crates/vveslin-analogy",
+    "crates/vveslin-forge",
+    "crates/vveslin-bridge",
+    "crates/vveslin-actuator",
+    "crates/vveslin-federation",
+    "crates/vveslin-heartbeat",
+    "crates/vveslin-recorder",
+    "crates/vveslin-core",
+    "crates/vveslin-ffi",
+    "tests",
+]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
