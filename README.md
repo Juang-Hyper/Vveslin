@@ -1,5 +1,9 @@
 # Vveslin (`v0.0.0`)
 
+[![CI](https://github.com/xTanTHaix/Vveslin/actions/workflows/ci.yml/badge.svg)](https://github.com/xTanTHaix/Vveslin/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/xTanTHaix/Vveslin/actions/workflows/codeql.yml/badge.svg)](https://github.com/xTanTHaix/Vveslin/actions/workflows/codeql.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/xTanTHaix/Vveslin/badge)](https://scorecard.dev/viewer?uri=github.com/xTanTHaix/Vveslin)
+
 A zero-dependency Rust cognitive runtime, shared zero-copy exchange pool, and Python `ctypes` interface.
 
 - **Version:** `v0.0.0` across all 27 workspace crates and `python/vveslin`
