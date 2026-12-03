@@ -1,0 +1,9 @@
+[package]
+name = "vveslin-neural"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+vveslin-tensor = { path = "../vveslin-tensor" }
+vveslin-exchange = { path = "../vveslin-exchange" }

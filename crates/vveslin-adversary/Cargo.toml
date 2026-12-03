@@ -1,0 +1,9 @@
+[package]
+name = "vveslin-adversary"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+vveslin-exchange = { path = "../vveslin-exchange" }
+vveslin-recorder = { path = "../vveslin-recorder" }
