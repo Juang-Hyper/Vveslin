@@ -1,0 +1,9 @@
+[package]
+name = "vveslin-experts"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+vveslin-bridge = { path = "../vveslin-bridge" }
+vveslin-tensor = { path = "../vveslin-tensor" }

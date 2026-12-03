@@ -1,0 +1,27 @@
+[package]
+name = "vveslin-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+vveslin-tensor = { path = "../vveslin-tensor" }
+vveslin-compiler = { path = "../vveslin-compiler" }
+vveslin-gpu = { path = "../vveslin-gpu" }
+vveslin-autograd = { path = "../vveslin-autograd" }
+vveslin-exchange = { path = "../vveslin-exchange" }
+vveslin-cache = { path = "../vveslin-cache" }
+vveslin-memory = { path = "../vveslin-memory" }
+vveslin-snapshot = { path = "../vveslin-snapshot" }
+vveslin-noodle = { path = "../vveslin-noodle" }
+vveslin-affect = { path = "../vveslin-affect" }
+vveslin-c3 = { path = "../vveslin-c3" }
+vveslin-neural = { path = "../vveslin-neural" }
+vveslin-symbolic = { path = "../vveslin-symbolic" }
+vveslin-causal = { path = "../vveslin-causal" }
+vveslin-adversary = { path = "../vveslin-adversary" }
+vveslin-experts = { path = "../vveslin-experts" }
+vveslin-actuator = { path = "../vveslin-actuator" }
+vveslin-bridge = { path = "../vveslin-bridge" }
+vveslin-heartbeat = { path = "../vveslin-heartbeat" }
+vveslin-recorder = { path = "../vveslin-recorder" }
