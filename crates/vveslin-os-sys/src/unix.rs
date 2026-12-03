@@ -102,7 +102,7 @@ mod imp {
         let message = unsafe { CStr::from_ptr(raw) }
             .to_string_lossy()
             .into_owned();
-        Some(io::Error::new(io::ErrorKind::Other, message))
+        Some(io::Error::other(message))
     }
 
     fn nul_error(what: &str) -> io::Error {
@@ -302,8 +302,7 @@ mod imp {
             let handle = unsafe { dlopen(c_path.as_ptr(), RTLD_NOW | RTLD_LOCAL) };
 
             if handle.is_null() {
-                return Err(take_dl_error()
-                    .unwrap_or_else(|| io::Error::new(io::ErrorKind::Other, "dlopen failed")));
+                return Err(take_dl_error().unwrap_or_else(|| io::Error::other("dlopen failed")));
             }
 
             Ok(Self { handle })

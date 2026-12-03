@@ -74,5 +74,3 @@ jobs:
 
       - name: cargo deny check
         uses: EmbarkStudios/cargo-deny-action@v2
-        with:
-          arguments: check
