@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Zero-Dep Gate
+        run: python scripts/check_zero_dep.py
+
+      - name: Rustfmt
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test --workspace
+
+      - name: Build FFI release library
+        run: cargo build --release -p vveslin-ffi
+
+      - name: Python ctypes integration tests (Linux)
+        if: runner.os == 'Linux'
+        env:
+          PYTHONPATH: ${{ github.workspace }}/python
+          VVESLIN_LIB_PATH: ${{ github.workspace }}/target/release/libvveslin_ffi.so
+        shell: bash
+        run: python -m unittest discover -s python/tests -p "test_*.py" -v
+
+      - name: Python ctypes integration tests (Windows)
+        if: runner.os == 'Windows'
+        env:
+          PYTHONPATH: ${{ github.workspace }}\python
+          VVESLIN_LIB_PATH: ${{ github.workspace }}\target\release\vveslin_ffi.dll
+        run: python -m unittest discover -s python/tests -p "test_*.py" -v
+
+      - name: Python security lint
+        run: |
+          python -m pip install ruff bandit
+          ruff check --select S python/
+          bandit -r python/vveslin/
+
+  cargo-deny:
+    name: cargo-deny
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: cargo deny check
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          arguments: check
