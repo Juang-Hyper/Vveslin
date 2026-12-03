@@ -1,8 +1,8 @@
 #![deny(clippy::undocumented_unsafe_blocks)]
 //! Safe tensor primitives wrapping the SIMD kernels in [`simd`].
 //!
-//! This crate deliberately contains **zero `unsafe` code**. Every low-level
-//! operation is delegated to `simd.rs`, which owns all the pointer arithmetic.
+//! All high-level tensor APIs in this module are safe Rust; low-level AVX2
+//! intrinsics live strictly in [`simd`] with explicit `// SAFETY:` invariants.
 
 pub mod simd;
 pub use simd::*;
