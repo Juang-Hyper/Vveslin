@@ -1,5 +1,5 @@
 use std::fmt;
-use std::sync::Arc;
+use std::sync::{Arc, RwLock, Weak};
 
 /// Identifies a slot in the exchange pool.
 ///
@@ -90,6 +90,9 @@ impl fmt::Display for ExchangeError {
 impl std::error::Error for ExchangeError {}
 
 /// Permission to write into a slot reserved from the pool.
+///
+/// Dropping an unpublished ticket automatically cancels the reservation and
+/// returns the slot to the pool's free list.
 #[derive(Debug)]
 pub struct WriteTicket {
     pub(crate) index: usize,
@@ -97,4 +100,15 @@ pub struct WriteTicket {
     pub(crate) kind: u16,
     pub(crate) author_lobe: u32,
     pub(crate) surprise: f32,
+    pub(crate) state: Option<Weak<RwLock<crate::State>>>,
+}
+
+impl Drop for WriteTicket {
+    fn drop(&mut self) {
+        if let Some(weak) = self.state.take()
+            && let Some(lock) = weak.upgrade()
+        {
+            crate::cancel_ticket(&lock, self.index, self.generation);
+        }
+    }
 }

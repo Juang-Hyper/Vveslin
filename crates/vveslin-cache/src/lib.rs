@@ -290,12 +290,13 @@ impl LocalLobeCache {
 
         if self.entries.len() >= self.capacity {
             let victim = self.victim_index();
-            let (victim_key, victim_data, victim_surprise, _) = self.entries.swap_remove(victim);
-
-            // Promote first: after this point the lobe no longer holds the bytes.
-            if victim_surprise >= promote_threshold {
-                central.insert_or_update(victim_key, &victim_data, victim_surprise, tick)?;
+            // Promote before removing from the lobe so a central error never
+            // drops a surprising victim payload.
+            if self.entries[victim].2 >= promote_threshold {
+                let (victim_key, ref victim_data, victim_surprise, _) = self.entries[victim];
+                central.insert_or_update(victim_key, victim_data, victim_surprise, tick)?;
             }
+            self.entries.swap_remove(victim);
         }
 
         self.entries.push((key, data, surprise, tick));

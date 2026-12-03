@@ -152,11 +152,14 @@ mod imp {
             if len > 0 {
                 let current = file.metadata()?.len();
                 if current < len as u64 {
+                    let off_len = OffT::try_from(len).map_err(|_| {
+                        io::Error::new(io::ErrorKind::InvalidInput, "mmap length overflows off_t")
+                    })?;
                     // SAFETY: `file` owns a live descriptor for the whole
-                    // duration of this call, and ftruncate only resizes the
-                    // file that descriptor refers to. The size is representable
-                    // because `len` is a `usize` cast to `off_t`.
-                    let rc = unsafe { ftruncate(file.as_raw_fd(), len as OffT) };
+                    // duration of this call, `ftruncate` only resizes the
+                    // file that descriptor refers to, and `off_len` was checked
+                    // with `OffT::try_from(len)`.
+                    let rc = unsafe { ftruncate(file.as_raw_fd(), off_len) };
                     if rc != 0 {
                         return Err(io::Error::last_os_error());
                     }

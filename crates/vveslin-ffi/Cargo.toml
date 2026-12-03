@@ -9,4 +9,3 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 vveslin-core = { path = "../vveslin-core" }
-vveslin-snapshot = { path = "../vveslin-snapshot" }

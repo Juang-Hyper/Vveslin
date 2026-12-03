@@ -3,7 +3,7 @@
 use core::cell::UnsafeCell;
 use core::fmt;
 use core::mem::MaybeUninit;
-use core::sync::atomic::{AtomicUsize, Ordering};
+use core::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 /// Pads `T` to a full cache line to avoid false sharing.
 #[repr(C, align(64))]
@@ -102,6 +102,8 @@ pub enum NoodleError {
     BackpressureRamCap,
     /// The requested capacity is not a usable power of two.
     InvalidCapacity,
+    /// Another producer is concurrently executing `try_push` on this SPSC ring.
+    ConcurrentProducer,
 }
 
 impl NoodleError {
@@ -115,6 +117,7 @@ impl NoodleError {
             Self::UnknownEdge => "unknown edge",
             Self::BackpressureRamCap => "RAM cap for edge exceeded",
             Self::InvalidCapacity => "invalid ring capacity",
+            Self::ConcurrentProducer => "concurrent producer on SPSC ring",
         }
     }
 }
@@ -130,10 +133,20 @@ impl fmt::Display for NoodleError {
 
 impl std::error::Error for NoodleError {}
 
+struct FlagGuard<'a>(&'a AtomicBool);
+
+impl Drop for FlagGuard<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Release);
+    }
+}
+
 /// Bounded SPSC ring. `capacity` must be a non-zero power of two.
 pub struct SpscRing {
     head: CacheAligned<AtomicUsize>,
     tail: CacheAligned<AtomicUsize>,
+    push_active: CacheAligned<AtomicBool>,
+    pop_active: CacheAligned<AtomicBool>,
     capacity: usize,
     buf: Box<[UnsafeCell<MaybeUninit<NoodleMessage>>]>,
 }
@@ -159,6 +172,8 @@ impl SpscRing {
         Ok(Self {
             head: CacheAligned(AtomicUsize::new(0)),
             tail: CacheAligned(AtomicUsize::new(0)),
+            push_active: CacheAligned(AtomicBool::new(false)),
+            pop_active: CacheAligned(AtomicBool::new(false)),
             capacity,
             buf,
         })
@@ -174,14 +189,24 @@ impl SpscRing {
         if msg.ttl_hops == 0 {
             return Err(NoodleError::TtlExpired);
         }
+        if self
+            .push_active
+            .0
+            .compare_exchange(false, true, Ordering::Acquire, Ordering::Relaxed)
+            .is_err()
+        {
+            return Err(NoodleError::ConcurrentProducer);
+        }
+        let _guard = FlagGuard(&self.push_active.0);
         let head = self.head.0.load(Ordering::Relaxed);
         let tail = self.tail.0.load(Ordering::Acquire);
         if head.wrapping_sub(tail) >= self.capacity {
             return Err(NoodleError::Full);
         }
         let idx = head & self.mask();
-        // SAFETY: `idx < capacity`, and `head - tail < capacity` proves this
-        // slot is not yet visible to the consumer, so the producer owns it.
+        // SAFETY: `idx < capacity`, `push_active` guarantees at most one active
+        // producer at a time, and `head - tail < capacity` proves this slot is
+        // not visible to the consumer, so this caller has exclusive write access.
         unsafe {
             (*self.buf[idx].get()).write(msg);
         }
@@ -191,25 +216,35 @@ impl SpscRing {
 
     /// Consumer side: dequeue the oldest message, if any.
     pub fn try_pop(&self) -> Option<NoodleMessage> {
+        if self
+            .pop_active
+            .0
+            .compare_exchange(false, true, Ordering::Acquire, Ordering::Relaxed)
+            .is_err()
+        {
+            return None;
+        }
+        let _guard = FlagGuard(&self.pop_active.0);
         let tail = self.tail.0.load(Ordering::Relaxed);
         let head = self.head.0.load(Ordering::Acquire);
         if tail == head {
             return None;
         }
         let idx = tail & self.mask();
-        // SAFETY: `idx < capacity` and `tail != head`, so the producer has
+        // SAFETY: `idx < capacity`, `pop_active` guarantees at most one active
+        // consumer at a time, and `tail != head` proves the producer has
         // fully initialized and published this slot before advancing `head`.
         let msg = unsafe { (*self.buf[idx].get()).assume_init_read() };
         self.tail.0.store(tail.wrapping_add(1), Ordering::Release);
         Some(msg)
     }
 
-    /// Number of messages currently queued.
+    /// Number of messages currently queued (clamped to `[0, capacity]`).
     #[must_use]
     pub fn len(&self) -> usize {
         let head = self.head.0.load(Ordering::Acquire);
         let tail = self.tail.0.load(Ordering::Acquire);
-        head.wrapping_sub(tail)
+        head.wrapping_sub(tail).min(self.capacity)
     }
 
     /// Maximum number of messages the ring can hold.
@@ -231,17 +266,12 @@ impl SpscRing {
     }
 }
 
-impl Drop for SpscRing {
-    fn drop(&mut self) {
-        // Drain remaining elements so their `NoodleMessage` values are dropped.
-        while self.try_pop().is_some() {}
-    }
-}
-
 // SAFETY: `SpscRing` uniquely owns its buffer; access to the `UnsafeCell`
-// slots is arbitrated by the SPSC head/tail protocol, so it can move threads.
+// slots is arbitrated by the SPSC head/tail protocol plus `push_active` /
+// `pop_active` atomic exclusion guards, so it can safely move across threads.
 unsafe impl Send for SpscRing {}
 
-// SAFETY: shared access is sound because producers only write unpublished
-// slots and consumers only read published ones, ordered by acquire/release.
+// SAFETY: shared access is sound because `push_active` and `pop_active`
+// serialize concurrent producers/consumers on `try_push` and `try_pop` while
+// acquire/release on `head`/`tail` keeps producer and consumer slots disjoint.
 unsafe impl Sync for SpscRing {}

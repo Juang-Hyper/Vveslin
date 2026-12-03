@@ -12,7 +12,6 @@
 
 use std::fmt;
 use std::path::Path;
-use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use vveslin_actuator::ActionBus;
@@ -122,6 +121,7 @@ pub struct BrainRuntime {
     dim: usize,
     tick: u64,
     base_weights: Vec<f32>,
+    bias: Vec<f32>,
     pool: ExchangePool,
     central_cache: CentralSurpriseCache,
     local_cache: LocalLobeCache,
@@ -219,6 +219,7 @@ impl BrainRuntime {
             dim,
             tick: 0,
             base_weights,
+            bias,
             pool,
             central_cache,
             local_cache,
@@ -417,21 +418,23 @@ impl BrainRuntime {
             };
             let _ = self.pool.promote_verified(slot_id, proof);
             self.symbolic.register_known_pattern(key);
+            let route_bytes: Vec<u8> = route_decision
+                .output
+                .iter()
+                .flat_map(|v| v.to_le_bytes())
+                .collect();
+            let _ = self
+                .central_cache
+                .insert_or_update(key, &route_bytes, surprise, cur_tick);
             let _ = self.local_cache.insert_with_promotion(
                 key,
-                route_decision
-                    .output
-                    .iter()
-                    .flat_map(|v| v.to_le_bytes())
-                    .collect(),
+                route_bytes,
                 surprise,
                 cur_tick,
                 &mut self.central_cache,
                 0.5,
             );
-            let _ = self
-                .central_cache
-                .insert_or_update(key, &[1, 2, 3, 4], surprise, cur_tick);
+            self.central_cache.decay_step(0.99);
             let _ = self
                 .fast_memory
                 .update_ttt(input, &fused_out.f32_values, &self.invariant_gate);
@@ -541,14 +544,20 @@ impl BrainRuntime {
     /// Loads a `.vveslin` snapshot from `path` and restores runtime weights and tick.
     pub fn load_snapshot(&mut self, path: &Path) -> Result<(), CoreError> {
         let snap = BrainSnapshot::load_from_path(path)?;
-        if snap.base_weights.len() != self.dim * self.dim {
+        if snap.base_weights.len() != self.dim * self.dim
+            || snap.fast_weights.len() != self.dim * self.dim
+        {
             return Err(CoreError::ShapeMismatch);
         }
+        let restored_drafter = NeuralDrafter::new(self.dim, &snap.base_weights, &self.bias)
+            .map_err(|e| CoreError::Internal(e.to_string()))?;
+        self.fast_memory.restore_weights(&snap.fast_weights)?;
         self.tick = snap.tick;
         self.base_weights = snap.base_weights;
+        self.drafter = restored_drafter;
         self.loras = snap.loras;
+        self.last_slot_id = None;
         self.heartbeat.advance_tick(self.tick);
-        let _ = Arc::new(0u8);
         Ok(())
     }
 }

@@ -113,7 +113,6 @@ name = "vveslin-ffi"
 version = "0.0.0"
 dependencies = [
  "vveslin-core",
- "vveslin-snapshot",
 ]
 
 [[package]]

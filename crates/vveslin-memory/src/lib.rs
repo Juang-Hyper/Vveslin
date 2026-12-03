@@ -60,8 +60,8 @@ impl FastWeightMemory {
         gate.check_vector(target)?;
 
         let d = self.dim;
-        let norm_sq: f32 = key.iter().map(|k| k * k).sum();
-        let scale = self.lr / (norm_sq + 1e-6);
+        let norm_sq: f64 = key.iter().map(|&k| f64::from(k) * f64::from(k)).sum();
+        let scale = self.lr / ((norm_sq as f32) + 1e-6);
         let mut err = vec![0.0f32; d];
         let mut loss = 0.0f32;
         for i in 0..d {
@@ -123,6 +123,24 @@ impl FastWeightMemory {
     #[must_use]
     pub fn weights(&self) -> &[f32] {
         &self.weights
+    }
+
+    /// Restores fast weights from a snapshot slice after validating length and finiteness.
+    pub fn restore_weights(&mut self, weights: &[f32]) -> Result<(), MemoryError> {
+        if weights.len() != self.weights.len() {
+            return Err(MemoryError::InvalidInvariant(format!(
+                "expected {} fast weights, got {}",
+                self.weights.len(),
+                weights.len()
+            )));
+        }
+        if weights.iter().any(|w| !w.is_finite()) {
+            return Err(MemoryError::InvalidInvariant(
+                "fast weights must be finite".into(),
+            ));
+        }
+        self.weights.copy_from_slice(weights);
+        Ok(())
     }
 }
 
