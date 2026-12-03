@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 //! T18 — Swarm P2P Brain Federation, CRDT & Byzantine Chaos (`T18.1`–`T18.6`).
 
-use std::net::{TcpListener, UdpSocket};
+use std::net::{Ipv4Addr, SocketAddrV4, TcpListener, UdpSocket};
 
 use vveslin_federation::{
     CausalEdgeRecord, FederationError, FederationNode, SwarmCrdtState, tcp_recv_packet,
@@ -195,8 +195,9 @@ fn t18_5_packet_loss_and_jitter_resilience() {
 #[test]
 fn t18_6_raw_os_socket_cross_platform_parity() {
     // Real OS loopback UDP + TCP packet parity.
-    let udp_rx = UdpSocket::bind("127.0.0.1:0").unwrap();
-    let udp_tx = UdpSocket::bind("127.0.0.1:0").unwrap();
+    let loopback = SocketAddrV4::new(Ipv4Addr::new(127, 0, 0, 1), 0);
+    let udp_rx = UdpSocket::bind(loopback).unwrap();
+    let udp_tx = UdpSocket::bind(loopback).unwrap();
     let udp_addr = udp_rx.local_addr().unwrap();
 
     let mut n1 = FederationNode::new(10);
@@ -210,7 +211,7 @@ fn t18_6_raw_os_socket_cross_platform_parity() {
     assert!(n2.state.proofs.contains(&4242));
 
     // TCP loopback roundtrip.
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let listener = TcpListener::bind(loopback).unwrap();
     let tcp_addr = listener.local_addr().unwrap();
     let mut n3 = FederationNode::new(30);
     n3.state.proofs.insert(9001);
