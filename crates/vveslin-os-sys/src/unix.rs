@@ -136,13 +136,17 @@ mod imp {
     }
 
     impl RawMmap {
-        /// Open `path` read/write and map `len` bytes of it `MAP_SHARED`.
+        /// Open (or create) `path` read/write and map `len` bytes of it `MAP_SHARED`.
         ///
         /// If the file is shorter than `len`, it is extended with
         /// `ftruncate`. A zero-length mapping is allowed and yields an empty
         /// region without touching `mmap`.
         pub fn open_rw(path: &Path, len: usize) -> io::Result<Self> {
-            let file = OpenOptions::new().read(true).write(true).open(path)?;
+            let file = OpenOptions::new()
+                .read(true)
+                .write(true)
+                .create(true)
+                .open(path)?;
 
             if len > 0 {
                 let current = file.metadata()?.len();
