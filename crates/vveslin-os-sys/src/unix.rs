@@ -146,6 +146,7 @@ mod imp {
                 .read(true)
                 .write(true)
                 .create(true)
+                .truncate(false)
                 .open(path)?;
 
             if len > 0 {

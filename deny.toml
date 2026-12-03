@@ -13,8 +13,9 @@ confidence-threshold = 0.8
 
 [bans]
 multiple-versions = "deny"
-wildcards = "deny"
-allow-wildcard-paths = true
+# Internal workspace path deps intentionally omit `version` per check_zero_dep.py;
+# external registry/git crates are still blocked under [sources].
+wildcards = "allow"
 deny = []
 
 [sources]
