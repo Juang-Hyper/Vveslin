@@ -111,7 +111,7 @@ mod imp {
         // SAFETY: `GetLastError` takes no arguments, never fails, and only reads
         // thread-local state; there is no precondition to violate.
         let code = unsafe { GetLastError() };
-        // Windows error codes are 16-bit by convention, so this never wraps.
+        // Win32 error codes are 32-bit `DWORD`s; preserve the raw bit pattern as `i32`.
         io::Error::from_raw_os_error(code as i32)
     }
 
@@ -287,7 +287,7 @@ mod imp {
             // SAFETY: `self.ptr` is a live view of at least `self.len`
             // initialised bytes created in `open_rw`; `Drop` is the only place
             // that unmaps it, and the borrow of `self` keeps it alive for `'a`.
-            unsafe { std::slice::from_raw_parts(self.ptr.cast::<u8>() as *const u8, self.len) }
+            unsafe { std::slice::from_raw_parts(self.ptr as *const u8, self.len) }
         }
 
         /// Returns the mapped bytes for mutation. Changes must be published with
@@ -395,7 +395,7 @@ mod imp {
             Ok(Self { module })
         }
 
-        /// Resolves `name` to the address of the exported symbol.
+        /// Resolve `name` to the address of the exported symbol.
         ///
         /// The returned pointer must be transmuted to the correct `extern
         /// "system"` function signature before use; that step is inherently
