@@ -24,13 +24,33 @@ struct SlotCell {
 }
 
 #[derive(Debug)]
-struct State {
+pub(crate) struct State {
     cells: Vec<SlotCell>,
     /// bit = 1 => free.
     free_bits: Vec<u64>,
     free_count: usize,
     epoch: u64,
     pins: BTreeMap<u64, u64>,
+}
+
+pub(crate) fn cancel_ticket(lock: &RwLock<State>, index: usize, generation: u32) {
+    let mut state = lock.write().unwrap_or_else(|e| e.into_inner());
+    let should_release = match state.cells.get_mut(index) {
+        Some(cell)
+            if cell.generation == generation
+                && cell.lifecycle == SlotLifecycle::Writing
+                && cell.slot.is_none()
+                && cell.retired_at.is_none() =>
+        {
+            cell.lifecycle = SlotLifecycle::Free;
+            cell.generation = cell.generation.wrapping_add(1);
+            true
+        }
+        _ => false,
+    };
+    if should_release {
+        state.release(index);
+    }
 }
 
 impl State {
@@ -54,9 +74,12 @@ impl State {
     /// O(1) release: single bit set, no heap allocation.
     fn release(&mut self, index: usize) {
         let (word, bit) = (index / SLOT_BLOCK, index % SLOT_BLOCK);
-        debug_assert_eq!(self.free_bits[word] & (1u64 << bit), 0);
-        self.free_bits[word] |= 1u64 << bit;
-        self.free_count += 1;
+        let mask = 1u64 << bit;
+        debug_assert_eq!(self.free_bits[word] & mask, 0);
+        if (self.free_bits[word] & mask) == 0 {
+            self.free_bits[word] |= mask;
+            self.free_count += 1;
+        }
     }
 
     fn cell(&self, id: SlotId) -> Result<&SlotCell, ExchangeError> {
@@ -83,7 +106,7 @@ impl State {
 
 /// Thread-safe exchange slot pool. Capacity is fixed at construction.
 pub struct ExchangePool {
-    state: RwLock<State>,
+    state: Arc<RwLock<State>>,
 }
 
 impl ExchangePool {
@@ -107,7 +130,7 @@ impl ExchangePool {
             pins: BTreeMap::new(),
         };
         Ok(Self {
-            state: RwLock::new(state),
+            state: Arc::new(RwLock::new(state)),
         })
     }
 
@@ -138,15 +161,18 @@ impl ExchangePool {
             kind,
             author_lobe,
             surprise,
+            state: Some(Arc::downgrade(&self.state)),
         })
     }
 
     /// Seals the ticket's slot as `PublishedImmutable` at the current epoch.
     pub fn publish(
         &self,
-        ticket: WriteTicket,
+        mut ticket: WriteTicket,
         payload: Arc<[u8]>,
     ) -> Result<SlotId, ExchangeError> {
+        // Disarm auto-cancel before validating so `publish` owns the reservation.
+        ticket.state = None;
         let mut state = self.write_state();
         let epoch = state.epoch;
         let cell = state
@@ -352,6 +378,7 @@ mod tests {
             kind: 3,
             author_lobe: 7,
             surprise: 0.5,
+            state: None,
         };
         assert_eq!(
             pool.publish(stale, Arc::from(&b"again"[..])),
@@ -430,6 +457,17 @@ mod tests {
         assert_eq!(pool.reclaim_retired(), 64);
         assert_eq!(pool.free_count(), 64);
         assert!(pool.begin_write(1, 9, 0.0).is_ok());
+    }
+
+    #[test]
+    fn abandoned_write_ticket_reclaims_slot_on_drop() {
+        let pool = ExchangePool::new(64).unwrap();
+        for i in 0..200 {
+            let ticket = pool.begin_write(1, 2, i as f32).unwrap();
+            assert_eq!(pool.free_count(), 63);
+            drop(ticket);
+            assert_eq!(pool.free_count(), 64);
+        }
     }
 
     #[test]
